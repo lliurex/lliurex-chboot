@@ -401,7 +401,7 @@ chboot_get_part(){
 
 chboot_test_mount(){
 	# simplify options in df command to be able to use it in iniramfs environment
-	if df |grep -q "^\s${CHBOOT_MOUNT}$" ; then
+	if df |grep -q "\s${CHBOOT_MOUNT}$" ; then
 		return 0
 	fi
 	return 1
