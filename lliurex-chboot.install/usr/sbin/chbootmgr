@@ -157,6 +157,8 @@ main(){
 			if entry_validate "$RAW_NAME" ; then
 				entry_free_up "$RAW_NAME" "$@"
 				entry_deactivate "$RAW_NAME"
+			        CHBOOT_ENTRY_PATH="$CHBOOT_MOUNT/$CHBOOT_SRCDIR/$RAW_NAME"
+				entry_run_hook "$RAW_NAME" uninstall "$CHBOOT_ENTRY_PATH" "$@"
 				chboot_del_entry "$RAW_NAME"
 			else
 				error_msg "Invalid entry '$RAW_NAME'"
