@@ -24,6 +24,7 @@ BOOT_DIRECTORY="/chboot/lliurex-chboot/boot/"
 ALREADY_MOUNTED="$(chbootmgr mount)"
  
 if [ -d "$BOOT_DIRECTORY" ]; then
+	mkdir -p "$BOOT_DIRECTORY/grub"
 	# TODO: make some additional chboot checks ...
 	cat <<EOF> /chboot/lliurex-chboot/boot/grub/grub.cfg
 
