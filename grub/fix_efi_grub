@@ -49,5 +49,5 @@ fi
 grub-install --boot-directory=$BOOT_DIRECTORY --efi-directory=/boot/efi $GRUB_DEVICE
 update-grub
 
-[ "$ALREADY_MOUNTED="Y" ] || chbootmgr umount
+[ "$ALREADY_MOUNTED"="Y" ] || chbootmgr umount
 
