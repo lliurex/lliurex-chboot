@@ -21,7 +21,7 @@ CHBOOT_TAG="/etc/lliurex-auto-upgrade/tags/chboot"
 CHBOOT_UUID=""
 CHBOOT_PART=""
 
-CHBOOT_ENTRY_FILES="chboot.cfg"
+CHBOOT_ENTRY_FILES="chboot.info"
 CHBOOT_ENTRY_DIRS="boot hooks"
 CHBOOT_ENTRY_HOOKS="install uninstall check prepare free_up mk_grub"
 
@@ -35,6 +35,8 @@ CHBOOT_BOOTDIR="$CHBOOT_BASEDIR/boot"
 CHBOOT_SRCNAME=""
 CHBOOT_GRUB_FILE="$CHBOOT_BOOTDIR/chboot.cfg"
 CHBOOT_DIRS="$CHBOOT_ISODIR $CHBOOT_IMGDIR $CHBOOT_BOOTDIR $CHBOOT_SRCDIR"
+
+CHBOOT_NOENTRY_LIST="configure|unconfigure|mount|umount|list"
 
 #############
 # functions #
@@ -59,10 +61,14 @@ die(){
 }
 
 usage(){
-	die "Usage" "$(basename "$0") {configure|unconfigure|mount|umount|list}" \
+	die "Usage" "$(basename "$0") {$CHBOOT_NOENTRY_LIST}" \
 	    "       $(basename "$0") show CHBOOT_ENTRY" \
-	    "       $(basename "$0") install CHBOOT_ENTRY" \
+	    "       $(basename "$0") install CHBOOT_ENTRY [INSTALL OPTIONAL PARAMETERS ...]" \
+	    "       $(basename "$0") create CHBOOT_ENTRY SOURCE_PATH" \
 	    "       $(basename "$0") prepare CHBOOT_ENTRY [PREPARE OPTIONAL PARAMETERS ...]"\
+	    "       $(basename "$0") boot CHBOOT_ENTRY [OPTIONAL PARAMETERS ...]"\
+	    "       $(basename "$0") free-up CHBOOT_ENTRY [OPTIONAL PARAMETERS ...]"\
+	    "       $(basename "$0") unistall CHBOOT_ENTRY [OPTIONAL PARAMETERS ...]"\
 	    "       $(basename "$0") enable-boot CHBOOT_ENTRY "\
 	    "       $(basename "$0") disable-boot CHBOOT_ENTRY "
 }
@@ -71,6 +77,11 @@ main(){
 	[ "$1" ] || usage
 	ACTION="$1"
 	shift
+	if ! echo "|${CHBOOT_NOENTRY_LIST}|" |grep -q "|${ACTION}|" ; then
+		[ "$1" ] || usage
+		RAW_NAME="$1"
+		shift
+	fi
 	case "$ACTION" in
 		configure)
 			if ! chboot_configure ; then
@@ -82,16 +93,21 @@ main(){
 			chboot_unconfigure
 			;;
 		mount)
-			chboot_mount -q
+			chboot_mount "$@"
 			;;
 		umount)
 			chboot_umount
 			;;
 		install)
-			RAW_NAME="$1"
-			shift
 			ALREADY_MOUNTED="$(chboot_mount)"
-			chboot_install $RAW_NAME $@
+			chboot_install $RAW_NAME "$@"
+			[ "$ALREADY_MOUNTED" = "Y" ] || chboot_umount || true
+			;;
+		create)
+			[ "$1" ] || usage
+			SRC_PATH="$1"
+			ALREADY_MOUNTED="$(chboot_mount)"
+			chboot_copy_entry_src "$RAW_NAME" "$@"
 			[ "$ALREADY_MOUNTED" = "Y" ] || chboot_umount || true
 			;;
 		list)
@@ -106,7 +122,6 @@ main(){
 			[ "$ALREADY_MOUNTED" = "Y" ] || chboot_umount || true
 			;;
 		show)
-			RAW_NAME="$1"
 			ALREADY_MOUNTED="$(chboot_mount)"
 			if entry_validate "$RAW_NAME" ; then
 				entry_show_status "$RAW_NAME"
@@ -118,8 +133,6 @@ main(){
 			[ "$ALREADY_MOUNTED" = "Y" ] || chboot_umount || true
 			;;
 		prepare)
-			RAW_NAME="$1"
-			shift
 			ALREADY_MOUNTED="$(chboot_mount)"
 			if entry_validate "$RAW_NAME" ; then
 				entry_prepare "$RAW_NAME" "$@"
@@ -128,11 +141,32 @@ main(){
 			fi
 			[ "$ALREADY_MOUNTED" = "Y" ] || chboot_umount || true
 			;;
-		enable-boot)
-			RAW_NAME="$1"
-			shift
+		free-up)
 			ALREADY_MOUNTED="$(chboot_mount)"
 			if entry_validate "$RAW_NAME" ; then
+				entry_free_up "$RAW_NAME" "$@"
+				entry_deactivate "$RAW_NAME"
+			else
+				error_msg "Invalid entry '$RAW_NAME'"
+			fi
+			disable_chboot_grub
+			[ "$ALREADY_MOUNTED" = "Y" ] || chboot_umount || true
+			;;
+		unistall)
+			ALREADY_MOUNTED="$(chboot_mount)"
+			if entry_validate "$RAW_NAME" ; then
+				entry_free_up "$RAW_NAME" "$@"
+				entry_deactivate "$RAW_NAME"
+				chboot_del_entry "$RAW_NAME"
+			else
+				error_msg "Invalid entry '$RAW_NAME'"
+			fi
+			disable_chboot_grub
+			[ "$ALREADY_MOUNTED" = "Y" ] || chboot_umount || true
+			;;
+		enable-boot)
+			ALREADY_MOUNTED="$(chboot_mount)"
+			if entry_validate "$RAW_NAME" && entry_show_status "$RAW_NAME" ; then
 				entry_activate "$RAW_NAME"
 			else
 				error_msg "Invalid entry '$RAW_NAME'"
@@ -142,8 +176,6 @@ main(){
 			[ "$ALREADY_MOUNTED" = "Y" ] || chboot_umount || true
 			;;
 		disable-boot)
-			RAW_NAME="$1"
-			shift
 			ALREADY_MOUNTED="$(chboot_mount)"
 			if entry_validate "$RAW_NAME" ; then
 				entry_deactivate "$RAW_NAME"
@@ -154,6 +186,24 @@ main(){
 			[ "$ALREADY_MOUNTED" = "Y" ] || chboot_umount || true
 			;;
 
+		boot)
+			ALREADY_MOUNTED="$(chboot_mount)"
+			if entry_validate "$RAW_NAME" && entry_show_status "$RAW_NAME" ; then
+				entry_activate "$RAW_NAME"
+			else
+				error_msg "Invalid entry '$RAW_NAME'"
+			fi
+			/usr/share/lliurex-chboot/bin/fix_efi_grub
+			enable_chboot_grub
+			[ "$ALREADY_MOUNTED" = "Y" ] || chboot_umount || true
+			WAIT_TIME=10
+			while [ $WAIT_TIME -gt 0 ] ; do
+				echo "$WAIT_TIME seconds to reboot"
+				sleep 1
+				WAIT_TIME=$(($WAIT_TIME -1))
+			done
+			reboot
+			;;
 		*)
 			usage
 			;;
@@ -165,16 +215,29 @@ chboot_test_partition(){
 	return 0
 }
 
-# @description: copy needed files from /usr/share/lliurex-chboot/srcs to chboot partition and run configure hook
+
+# @description: create entry and copy files from arbitrary path to chboot partition
+# @param $1:	entry identifier
+# @param $2:    Custom folder to copy entries (full path)
+# @side-effects: Copy 
+# @return: 0 exit; 1 fail
+chboot_create_src(){
+	RAW_NAME="$1"
+	ORIGIN_FOLDER="$2"
+	entry_validate "$RAW_NAME" "$ORIGIN_FOLDER" || return 1
+	chboot_copy_entry_src "$RAW_NAME" "$ORIGIN_FOLDER"
+
+}
+
+# @description: use chboot_create_src to copy needed files from /usr/share/lliurex-chboot/srcs to chboot partition
+#               and run configure hook
 # @param $1:	entry identifier
 # @side-effects: Copy 
 # @return: 0 exit; 1 fail
 chboot_install(){
 	RAW_NAME="$1"
-	shift
-	entry_validate $RAW_NAME $CHBOOT_USRDIR || return 1
-	chboot_copy_entry_src $RAW_NAME
-	entry_run_hook $RAW_NAME install $@
+	chboot_create_src "$RAW_NAME" "$CHBOOT_USRDIR/$RAW_NAME" || return 1
+	entry_run_hook $RAW_NAME install "$@"
 
 }
 
@@ -253,23 +316,36 @@ chboot_list(){
 # @return: 0
 chboot_update_entries(){
 	for ENTRY_IDENTIFIER in $(ls -1 $CHBOOT_USRDIR) ; do
-		if entry_validate "$ENTRY_IDENTIFIER" "$CHBOOT_USRDIR" ; then
+		if entry_validate "$ENTRY_IDENTIFIER" "$CHBOOT_USRDIR/$ENTRY_IDENTIFIER" ; then
 			chboot_copy_entry_src $ENTRY_IDENTIFIER
 			GRUB_DIR="$CHBOOT_MOUNT/$CHBOOT_SRCDIR/$ENTRY_IDENTIFIER/boot"
 			mkdir -p "$GRUB_DIR"
-			entry_run_hook "$d" mk_grub > $GRUB_DIR/grub.cfg
+			entry_run_hook "$ENTRY_IDENTIFIER" mk_grub > $GRUB_DIR/grub.cfg
 		fi
 	done
 }
 
 # @description: copy entry files to chboot partition
 # @param $1: entry identifier
+# @param $2: Custom folder to copy entries (optional)
+# @param $3: Custom .info file (optional)
 # @return: 0
 chboot_copy_entry_src(){
 	ENTRY_ID="$1"
 	ORIGIN_FOLDER="$CHBOOT_USRDIR/$ENTRY_ID"
+	INFO_FILE=""
+	shift
+	if [ "$1" ] ; then
+		ORIGIN_FOLDER="$1"
+		shift
+		[ "$1" ] INFO_FILE="$1"
+	fi
 	chboot_del_entry "$ENTRY_ID"
-	cp -r "$ORIGIN_FOLDER"  "$CHBOOT_MOUNT/$CHBOOT_SRCDIR"
+	mkdir  -p "$CHBOOT_MOUNT/$CHBOOT_SRCDIR/$ENTRY_ID"
+	[ ! -d "$ORIGIN_FOLDER" ] || cp -r "$ORIGIN_FOLDER/."  "$CHBOOT_MOUNT/$CHBOOT_SRCDIR/$ENTRY_ID"
+	if [ "$INFO_FILE" ] && [ -r "$INFO_FILE" ] ; then
+		cat "$INFO_FILE" > "$CHBOOT_MOUNT/$CHBOOT_SRCDIR/$ENTRY_ID/chboot.info"
+	fi
 }
 
 
@@ -324,7 +400,8 @@ chboot_get_part(){
 }
 
 chboot_test_mount(){
-	if df --output=target,source $CHBOOT_MOUNT |grep -q "^$CHBOOT_MOUNT" ; then
+	# simplify options in df command to be able to use it in iniramfs environment
+	if df |grep -q "^\s${CHBOOT_MOUNT}$" ; then
 		return 0
 	fi
 	return 1
@@ -345,12 +422,16 @@ chboot_mount(){
 
 entry_show_status(){
 	ENTRY_NAME="$1"
+	RETURN_RC="$2"
+	RC=0
 	echo "Entry: $ENTRY_NAME"
 	ENTRY_STATUS="OK. Ready to use"
 	if entry_check_status "$ENTRY_NAME" >/dev/null 2>/dev/null ; then
 		ENTRY_STATUS="*NOT READY* (run 'chbootmgr prepare $ENTRY_NAME' to fix"
+		[ -z "$RETURN_RC" ] || RC=1
 	fi
 	echo "Status: $ENTRY_STATUS"
+	return $RC
 }
 
 entry_show_field(){
@@ -359,7 +440,7 @@ entry_show_field(){
 	ALREADY_MOUNTED="$(chboot_mount)"
 	chboot_test_mount || return 1
 	#CHBOOT_PATH="$CHBOOT_MOUNT/$ENTRY_NAME"
-	CFG_FILE="$CHBOOT_MOUNT/$CHBOOT_SRCDIR/$ENTRY_NAME/chboot.cfg"
+	CFG_FILE="$CHBOOT_MOUNT/$CHBOOT_SRCDIR/$ENTRY_NAME/chboot.info"
 	echo "$FIELD_NAME:"
 	sed -ne "/^$FIELD_NAME:/,\${s%^$FIELD_NAME:\s*% %;/^[^[:blank:]]/,\$d;p}" "$CFG_FILE" |while read l; do
 		eval echo "\" $l\""
@@ -386,7 +467,7 @@ entry_run_hook(){
 		chboot_update_vars "$ENTRY_NAME"
 		export CHBOOT_LABEL CHBOOT_MOUNT CHBOOT_BASEDIR CHBOOT_FS CHBOOT_TAG CHBOOT_UUID CHBOOT_PART CHBOOT_USRDIR CHBOOT_ISODIR CHBOOT_IMGDIR CHBOOT_BOOTDIR CHBOOT_SRCDIR CHBOOT_SRCNAME 
 		rc=0
-		$SCRIPT $@|| rc=$?
+		$SCRIPT "$@" || rc=$?
 		return $rc
 	else
 		rc=1
@@ -400,14 +481,14 @@ entry_run_hook(){
 # @param $1: Entry identifier
 # @param $2: Custom folder for check entries (optional)
 # @return: 0 exit ; 1 fail
-# @example: entry_validate llx25 /usr/share/lliurex-chboot/srcs
+# @example: entry_validate llx25 /usr/share/lliurex-chboot/srcs/llx25
 entry_validate(){
 	RAW_NAME="$1"
 	[ "$RAW_NAME" ] || return 1
 	RAW_DIR="$CHBOOT_MOUNT/$CHBOOT_SRCDIR"
-	shift
-	[ -z "$1" ] || 	RAW_DIR="$1"
 	ENTRY_DIR="$RAW_DIR/$RAW_NAME"
+	shift
+	[ -z "$1" ] || 	ENTRY_DIR="$1"
 	[ -d "$ENTRY_DIR" ] || return 1
 	for f in $CHBOOT_ENTRY_FILES ; do
 		[ -r "$ENTRY_DIR/$f" ] || return 1
@@ -445,6 +526,16 @@ entry_prepare(){
 	CHBOOT_ENTRY_PATH="$CHBOOT_MOUNT/$CHBOOT_SRCDIR/$RAW_NAME"
 	entry_run_hook "$RAW_NAME" prepare "$CHBOOT_ENTRY_PATH" "$@"
 	entry_run_hook "$RAW_NAME" mk_grub > "$CHBOOT_ENTRY_PATH/boot/grub.cfg" 
+	[ "$ALREADY_MOUNTED" = "Y" ] || chboot_umount || true
+}
+
+entry_free_up(){
+	RAW_NAME="$1"
+	shift
+	ALREADY_MOUNTED="$(chboot_mount)"
+	chboot_test_mount || return 1
+	CHBOOT_ENTRY_PATH="$CHBOOT_MOUNT/$CHBOOT_SRCDIR/$RAW_NAME"
+	entry_run_hook "$RAW_NAME" free_up "$CHBOOT_ENTRY_PATH" "$@"
 	[ "$ALREADY_MOUNTED" = "Y" ] || chboot_umount || true
 }
 
