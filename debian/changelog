@@ -1,3 +1,9 @@
+lliurex-chboot (1.8) jammy; urgency=medium
+
+  * Fixed uninstall action
+
+ -- Luis Garcia Gisbert <luisgg@gmail.com>  Thu, 03 Dec 2026 00:45:14 +0100
+
 lliurex-chboot (1.7) jammy; urgency=medium
 
   * Added new actions and fixes
