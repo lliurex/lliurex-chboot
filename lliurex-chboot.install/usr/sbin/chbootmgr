@@ -340,7 +340,7 @@ chboot_copy_entry_src(){
 	if [ "$1" ] ; then
 		ORIGIN_FOLDER="$1"
 		shift
-		[ "$1" ] INFO_FILE="$1"
+		[ -z "$1" ] || "$1"
 	fi
 	chboot_del_entry "$ENTRY_ID"
 	mkdir  -p "$CHBOOT_MOUNT/$CHBOOT_SRCDIR/$ENTRY_ID"
