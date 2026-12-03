@@ -238,6 +238,7 @@ chboot_create_src(){
 # @return: 0 exit; 1 fail
 chboot_install(){
 	RAW_NAME="$1"
+	shift
 	chboot_create_src "$RAW_NAME" "$CHBOOT_USRDIR/$RAW_NAME" || return 1
 	entry_run_hook $RAW_NAME install "$@"
 
@@ -469,7 +470,7 @@ entry_run_hook(){
 		chboot_update_vars "$ENTRY_NAME"
 		export CHBOOT_LABEL CHBOOT_MOUNT CHBOOT_BASEDIR CHBOOT_FS CHBOOT_TAG CHBOOT_UUID CHBOOT_PART CHBOOT_USRDIR CHBOOT_ISODIR CHBOOT_IMGDIR CHBOOT_BOOTDIR CHBOOT_SRCDIR CHBOOT_SRCNAME 
 		rc=0
-		$SCRIPT "$@" || rc=$?
+		$SCRIPT "$ENTRY_NAME" "$@" || rc=$?
 		return $rc
 	else
 		rc=1
