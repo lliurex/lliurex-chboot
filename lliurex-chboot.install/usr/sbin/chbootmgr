@@ -68,7 +68,7 @@ usage(){
 	    "       $(basename "$0") prepare CHBOOT_ENTRY [PREPARE OPTIONAL PARAMETERS ...]"\
 	    "       $(basename "$0") boot CHBOOT_ENTRY [OPTIONAL PARAMETERS ...]"\
 	    "       $(basename "$0") free-up CHBOOT_ENTRY [OPTIONAL PARAMETERS ...]"\
-	    "       $(basename "$0") unistall CHBOOT_ENTRY [OPTIONAL PARAMETERS ...]"\
+	    "       $(basename "$0") uninstall CHBOOT_ENTRY [OPTIONAL PARAMETERS ...]"\
 	    "       $(basename "$0") enable-boot CHBOOT_ENTRY "\
 	    "       $(basename "$0") disable-boot CHBOOT_ENTRY "
 }
@@ -152,7 +152,7 @@ main(){
 			disable_chboot_grub
 			[ "$ALREADY_MOUNTED" = "Y" ] || chboot_umount || true
 			;;
-		unistall)
+		uninstall)
 			ALREADY_MOUNTED="$(chboot_mount)"
 			if entry_validate "$RAW_NAME" ; then
 				entry_free_up "$RAW_NAME" "$@"
