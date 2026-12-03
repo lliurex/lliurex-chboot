@@ -1,17 +1,32 @@
 #!/bin/bash
 
+# workaround for chboot-partroller ...
+while echo "x${1}" |grep -q "^x--.*=" ; do
+	PARAM="${1#--}"
+	PARAM_NAME="${PARAM%%=*}"
+	PARAM_DATA="${PARAM#*=}"
+	case "${PARAM_NAME}" in
+		ROOT_UUID|ROOT-UUID)
+			# provide ROOT_UUID parameter to avoid using findmnt
+			ROOT_UUID="${PARAM_DATA}"
+			;;
+		GRUB_DEVICE|GRUB-DEVICE)
+			# specify device for grub installation and avoid default detection
+			GRUB_DEVICE="${PARAM_DATA}"
+			;;
+	esac
+	shift
+done
+
+[ "$ROOT_UUID" ] || ROOT_UUID="$(findmnt -no UUID /)"
+
 BOOT_DIRECTORY="/chboot/lliurex-chboot/boot/"
-ROOT_UUID="$(findmnt -no UUID /)"
+ALREADY_MOUNTED="$(chbootmgr mount)"
  
-if [ ! -d $BOOT_DIRECTORY ]; then
-	exit 0
-fi
-
-
-grub-install --boot-directory=$BOOT_DIRECTORY 
-update-grub
-
-cat <<EOF> /chboot/lliurex-chboot/boot/grub/grub.cfg
+if [ -d "$BOOT_DIRECTORY" ]; then
+	mkdir -p "$BOOT_DIRECTORY/grub"
+	# TODO: make some additional chboot checks ...
+	cat <<EOF> /chboot/lliurex-chboot/boot/grub/grub.cfg
 
 search.fs_uuid $ROOT_UUID root
 search.fs_label chboot chboot
@@ -20,7 +35,19 @@ if [ -e (\$root)/boot/grub/grub.cfg ]; then
 	set prefix=(\$root)"/boot/grub"
 	configfile \$prefix/grub.cfg
 else
+	set forcechboot="yes"
 	source (\$chboot)/lliurex-chboot/boot/chboot.cfg
 fi
 
 EOF
+
+else
+	# revert to standard boot dir
+	BOOT_DIRECTORY="/boot/"
+fi
+
+grub-install --boot-directory=$BOOT_DIRECTORY --efi-directory=/boot/efi $GRUB_DEVICE
+update-grub
+
+[ "$ALREADY_MOUNTED"="Y" ] || chbootmgr umount
+
