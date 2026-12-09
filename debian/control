@@ -8,7 +8,7 @@ Homepage: https://github.com/lliurex/lliurex-chboot
 
 Package: lliurex-chboot
 Architecture: any
-Depends: ${shlibs:Depends}, ${misc:Depends}, systemd, efibootmgr
+Depends: ${shlibs:Depends}, ${misc:Depends}, systemd, efibootmgr, btrfs-progs
 Description: boot alternative images from a special disk partition
  ChBoot is not a boot manager but uses a dedicated disk partition
  (labelled chboot) to provide an alternative to removable media, USB disks
