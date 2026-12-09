@@ -1,4 +1,41 @@
 #!/bin/bash
+#
+# btrfs functions
+
+
+is_btrfs(){
+        d="$1"
+        if [ "$(stat -f --format=%T $d)" = "btrfs" ] ; then
+                return 0
+        fi
+        return 1
+}
+
+btrfs_rootid(){
+        d="$1"
+        btrfs inspect-internal rootid "$d"
+}
+
+btrfs_subvol(){
+        d="$1"
+        SUBV=""
+        RID="$(btrfs_rootid "$d")"
+        if [ "$RID" ]; then
+                SUBV="$(btrfs inspect-internal subvolid-resolve $RID "$d")"
+        fi
+        echo "$SUBV"
+}
+
+get_subvolume_path(){
+        # returns path including subvolume
+        d="$1"
+        SUBV=""
+        if is_btrfs "$d" ; then
+                SUBV="/$(btrfs_subvol "$d")"
+        fi
+        echo "${SUBV}${d}"
+}
+
 
 # workaround for chboot-partroller ...
 while echo "x${1}" |grep -q "^x--.*=" ; do
@@ -26,13 +63,14 @@ ALREADY_MOUNTED="$(chbootmgr mount)"
 if [ -d "$BOOT_DIRECTORY" ]; then
 	mkdir -p "$BOOT_DIRECTORY/grub"
 	# TODO: make some additional chboot checks ...
+	ROOT_BOOT_DIR="$(get_subvolume_path "/boot/grub")"
 	cat <<EOF> /chboot/lliurex-chboot/boot/grub/grub.cfg
 
 search.fs_uuid $ROOT_UUID root
 search.fs_label chboot chboot
 
-if [ -e (\$root)/boot/grub/grub.cfg ]; then
-	set prefix=(\$root)"/boot/grub"
+if [ -e (\$root)${ROOT_BOOT_DIR}/grub.cfg ]; then
+	set prefix=(\$root)"${ROOT_BOOT_DIR}"
 	configfile \$prefix/grub.cfg
 else
 	set forcechboot="yes"
