@@ -117,6 +117,7 @@ main(){
 			done
 			for RAW_NAME in $(chboot_list) ; do
 				entry_show_status "$RAW_NAME" | tr "\n" ">" |sed -e "s%>% -> %g"
+				echo ""
 			done
 			echo 
 			[ "$ALREADY_MOUNTED" = "Y" ] || chboot_umount || true
@@ -168,7 +169,7 @@ main(){
 			;;
 		enable-boot)
 			ALREADY_MOUNTED="$(chboot_mount)"
-			if entry_validate "$RAW_NAME" && entry_show_status "$RAW_NAME" ; then
+			if entry_validate "$RAW_NAME" && entry_check_status "$RAW_NAME" "verbose" ; then
 				entry_activate "$RAW_NAME"
 			else
 				error_msg "Invalid entry '$RAW_NAME'"
@@ -190,7 +191,7 @@ main(){
 
 		boot)
 			ALREADY_MOUNTED="$(chboot_mount)"
-			if entry_validate "$RAW_NAME" && entry_show_status "$RAW_NAME" ; then
+			if entry_validate "$RAW_NAME" && entry_check_status "$RAW_NAME" "verbose" ; then
 				entry_activate "$RAW_NAME"
 			else
 				error_msg "Invalid entry '$RAW_NAME'"
@@ -423,18 +424,22 @@ chboot_mount(){
 	return 1
 }
 
+entry_status_message(){
+	ENTRY_NAME="$1"
+	MESSAGE_TYPE=$2
+	echo "Entry: $ENTRY_NAME"
+	if [ $MESSAGE_TYPE -eq 0 ] ; then
+		ENTRY_STATUS="OK. Ready to use"
+	else
+		ENTRY_STATUS="*NOT READY* (run 'chbootmgr prepare $ENTRY_NAME' to fix"
+	fi
+	echo "Status:  $ENTRY_STATUS"
+}
+
+
 entry_show_status(){
 	ENTRY_NAME="$1"
-	RETURN_RC="$2"
-	RC=0
-	echo "Entry: $ENTRY_NAME"
-	ENTRY_STATUS="OK. Ready to use"
-	if entry_check_status "$ENTRY_NAME" >/dev/null 2>/dev/null ; then
-		ENTRY_STATUS="*NOT READY* (run 'chbootmgr prepare $ENTRY_NAME' to fix"
-		[ -z "$RETURN_RC" ] || RC=1
-	fi
-	echo "Status: $ENTRY_STATUS"
-	return $RC
+	entry_check_status "$ENTRY_NAME" "verbose" || true
 }
 
 entry_show_field(){
@@ -508,6 +513,7 @@ entry_validate(){
 
 entry_check_status(){
 	RAW_NAME="$1"
+	VERBOSE="$2"
 	ALREADY_MOUNTED="$(chboot_mount)"
 	chboot_test_mount || return 1
 	CHBOOT_PATH="$CHBOOT_MOUNT/$CHBOOT_SRCDIR/$RAW_NAME/boot"
@@ -518,6 +524,7 @@ entry_check_status(){
 	fi
 
 	[ "$ALREADY_MOUNTED" = "Y" ] || chboot_umount || true
+	[ -z "$VERBOSE" ] || entry_status_message "$RAW_NAME" $rc
 	return $rc
 }
 
