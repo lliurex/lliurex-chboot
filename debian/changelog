@@ -1,3 +1,9 @@
+lliurex-chboot (1.10) noble; urgency=medium
+
+  * Minor fixes
+
+ -- Luis Garcia Gisbert <luisgg@gmail.com>  Thu, 10 Dec 2026 09:48:27 +0100
+
 lliurex-chboot (1.9) noble; urgency=medium
 
   * Version number synced with jammy
