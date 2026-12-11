@@ -116,7 +116,7 @@ main(){
 				echo $(chboot_list) | grep -q $RAW_NAME || echo -e "$RAW_NAME is not installed. Execute \"chbootmgr install $RAW_NAME\""
 			done
 			for RAW_NAME in $(chboot_list) ; do
-				entry_show_status "$RAW_NAME" | tr "\n" ">" |sed -e "s%>% -> %g"
+				entry_show_status "$RAW_NAME" | tr "\n" ">" |sed -e "s%>$%%;s%>% -> %g"
 				echo ""
 			done
 			echo 
@@ -520,7 +520,7 @@ entry_check_status(){
 	rc=1
 	if entry_validate "$RAW_NAME" ; then
 		rc=0
-		entry_run_hook "$RAW_NAME" check "$CHBOOT_PATH" || rc=$?
+		entry_run_hook "$RAW_NAME" check "$CHBOOT_PATH" >/dev/null || rc=$?
 	fi
 
 	[ "$ALREADY_MOUNTED" = "Y" ] || chboot_umount || true
