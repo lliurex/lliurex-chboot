@@ -38,10 +38,6 @@ esac
 
 case "$1" in
     configure)
-	    if chbootmgr configure ; then
-		    /usr/share/lliurex-chboot/bin/fix_efi_grub
-		    update-grub
-	    fi
     ;;
 
     abort-upgrade|abort-remove|abort-deconfigure)
