@@ -116,7 +116,7 @@ main(){
 				echo $(chboot_list) | grep -q $RAW_NAME || echo -e "$RAW_NAME is not installed. Execute \"chbootmgr install $RAW_NAME\""
 			done
 			for RAW_NAME in $(chboot_list) ; do
-				entry_show_status "$RAW_NAME" | tr "\n" ">" |sed -e "s%>$%%;s%>% -> %g"
+				entry_list_status "$RAW_NAME" | tr "\n" ">" |sed -e "s%>$%%;s%>% -> %g"
 				echo ""
 			done
 			echo 
@@ -428,11 +428,17 @@ entry_status_message(){
 	ENTRY_NAME="$1"
 	MESSAGE_TYPE=$2
 	echo "Entry: $ENTRY_NAME"
-	if [ $MESSAGE_TYPE -eq 0 ] ; then
-		ENTRY_STATUS="OK. Ready to use"
-	else
-		ENTRY_STATUS="*NOT READY* (run 'chbootmgr prepare $ENTRY_NAME' to fix"
-	fi
+	case "$MESSAGE_TYPE" in
+	        -1)
+			ENTRY_STATUS="Installed"
+			;;
+		0)
+			ENTRY_STATUS="OK. Ready to use"
+			;;
+		*)
+			ENTRY_STATUS="*NOT READY* (run 'chbootmgr prepare $ENTRY_NAME' to fix"
+			;;
+	esac
 	echo "Status:  $ENTRY_STATUS"
 }
 
@@ -510,6 +516,17 @@ entry_validate(){
 	return 0
 }
 
+
+entry_list_status(){
+	RAW_NAME="$1"
+	ALREADY_MOUNTED="$(chboot_mount)"
+	chboot_test_mount || return 1
+	CHBOOT_PATH="$CHBOOT_MOUNT/$CHBOOT_SRCDIR/$RAW_NAME/boot"
+	rc=-1
+	entry_validate "$RAW_NAME" || rc=$?
+	entry_status_message "$RAW_NAME" $rc
+	[ "$ALREADY_MOUNTED" = "Y" ] || chboot_umount || true
+}
 
 entry_check_status(){
 	RAW_NAME="$1"
