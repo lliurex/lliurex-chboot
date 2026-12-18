@@ -1,4 +1,4 @@
-lliurex-chboot (1.11) jammy; urgency=medium
+lliurex-chboot (1.11.1) jammy; urgency=medium
 
   * configure chboot on postinst
 
