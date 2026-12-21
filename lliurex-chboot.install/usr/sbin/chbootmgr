@@ -291,16 +291,18 @@ chboot_initialize_main_grub(){
 ### HEAD ###
 search --no-floppy --fs-uuid --set=chboot $CHBOOT_UUID
 if [ -n "\$chboot" ] ; then
-	if [ -e (\$chboot)/lliurex-chboot/boot/grub/chbootenv ] ; then
-		load_env --file (\$chboot)/lliurex-chboot/boot/grub/chbootenv
-		if [ "\$chboot_enabled" == "yes" -o "\$forcechboot" == "yes" ]; then
-			search --no-floppy --fs-uuid --set=chboot $CHBOOT_UUID
+  if [ -e (\$chboot)/lliurex-chboot/boot/grub/chbootenv ] ; then
+    load_env --file (\$chboot)/lliurex-chboot/boot/grub/chbootenv
+  fi
+  if [ "\$chboot_enabled" == "yes" -o "\$forcechboot" == "yes" ]; then
+    search --no-floppy --fs-uuid --set=chboot $CHBOOT_UUID
 ### ENTRIES ###
 ### FOOT ###
-			set chboot_enabled=no
-			save_env --file (\$chboot)/lliurex-chboot/boot/grub/chbootenv chboot_enabled
-		fi
-	fi
+    if [ -e (\$chboot)/lliurex-chboot/boot/grub/chbootenv ] ; then
+      set chboot_enabled=no
+      save_env --file (\$chboot)/lliurex-chboot/boot/grub/chbootenv chboot_enabled
+    fi
+  fi
 fi
 EOF
 }
