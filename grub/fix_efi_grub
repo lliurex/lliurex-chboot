@@ -75,6 +75,14 @@ if [ -e (\$root)${ROOT_BOOT_DIR}/grub.cfg ]; then
 else
 	set forcechboot="yes"
 	source (\$chboot)/lliurex-chboot/boot/chboot.cfg
+	if [ "$grub_platform" = "efi" ]; then
+          fwsetup --is-supported
+	  if [ "$?" = 0 ]; then
+            menuentry 'UEFI Firmware Settings' $menuentry_id_option 'uefi-firmware' {
+              fwsetup
+	    }
+          fi
+	fi
 fi
 
 EOF
