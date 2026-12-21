@@ -1,80 +1,44 @@
-lliurex-chboot (1.11.1) jammy; urgency=medium
+lliurex-chboot (1.12) jammy; urgency=medium
 
-  * configure chboot on postinst
+  * Change grubenv path 
 
- -- Raul Rodrigo Segura <raurodse@gmail.com>  Fri, 18 Dec 2026 11:26:49 +0100
+ -- Raul Rodrigo Segura <raurodse@gmail.com>  Mon, 21 Dec 2026 15:28:58 +0100
 
-lliurex-chboot (1.10.1) jammy; urgency=medium
+lliurex-chboot (1.11) noble; urgency=medium
+
+  * disable grub custom entries on postinst
+
+ -- Raul Rodrigo Segura <raurodse@gmail.com>  Fri, 18 Dec 2026 11:25:58 +0100
+
+lliurex-chboot (1.10.1) noble; urgency=medium
 
   * fix grub test syntax
 
  -- Raul Rodrigo Segura <raurodse@gmail.com>  Mon, 14 Dec 2026 14:15:27 +0100
 
-lliurex-chboot (1.10) jammy; urgency=medium
-
-  *  Minor fixes
-
- -- Luis Garcia Gisbert <luisgg@gmail.com>  Thu, 10 Dec 2026 09:45:40 +0100
-
-lliurex-chboot (1.9) jammy; urgency=medium
+lliurex-chboot (1.10) noble; urgency=medium
 
   * Minor fixes
 
- -- Luis Garcia Gisbert <luisgg@gmail.com>  Thu, 03 Dec 2026 05:39:15 +0100
+ -- Luis Garcia Gisbert <luisgg@gmail.com>  Thu, 10 Dec 2026 09:48:27 +0100
 
-lliurex-chboot (1.8) jammy; urgency=medium
+lliurex-chboot (1.9) noble; urgency=medium
 
-  * Fixed uninstall action
+  * Version number synced with jammy
 
- -- Luis Garcia Gisbert <luisgg@gmail.com>  Thu, 03 Dec 2026 00:45:14 +0100
+ -- Luis Garcia Gisbert <luisgg@gmail.com>  Thu, 03 Dec 2026 06:58:15 +0100
 
-lliurex-chboot (1.7) jammy; urgency=medium
+lliurex-chboot (1.2) noble; urgency=medium
 
-  * Added new actions and fixes
+  * Force grub install always 
 
- -- Luis Garcia Gisbert <luisgg@gmail.com>  Wed, 02 Dec 2026 23:14:38 +0100
+ -- Raul Rodrigo Segura <raurodse@gmail.com>  Thu, 08 Oct 2026 12:23:38 +0200
 
-lliurex-chboot (1.6) jammy; urgency=medium
+lliurex-chboot (1.1) noble; urgency=medium
 
-  * Install action now support extra params 
+  * First version on Noble 
 
- -- Raul Rodrigo Segura <raurodse@gmail.com>  Thu, 15 Oct 2026 14:25:09 +0200
-
-lliurex-chboot (1.5) jammy; urgency=medium
-
-  * compy with the documentation 
-
- -- Raul Rodrigo Segura <raurodse@gmail.com>  Thu, 15 Oct 2026 12:20:15 +0200
-
-lliurex-chboot (1.4) jammy; urgency=medium
-
-  * Force load chboot enabled entries if root not found 
-
- -- Raul Rodrigo Segura <raurodse@gmail.com> Tue, 13 Oct 2026 12:51:30 +0200
-
-lliurex-chboot (1.3) jammy; urgency=medium
-
-  * Add efi-directory on grub-install script
-
- -- Raul Rodrigo Segura <raurodse@gmail.com> Thu, 08 Oct 2026 13:07:47 +0200
-
-lliurex-chboot (1.2.1) jammy; urgency=medium
-
-  * Run grub_fix before mount chboot partition
-
- -- Raul Rodrigo Segura <raurodse@gmail.com> Thu, 08 Oct 2026 12:33:58 +0200
-
-lliurex-chboot (1.2) jammy; urgency=medium
-
-  * Force install grub always
-
- -- Raul Rodrigo Segura <raurodse@gmail.com> Thu, 08 Oct 2026 12:22:16 +0200
-
-lliurex-chboot (1.1) jammy; urgency=medium
-
-  * Working with grub technology 
-
- -- Raul Rodrigo Segura <raurodse@gmail.com>  Thu, 08 Oct 2026 11:49:45 +0200
+ -- Raul Rodrigo Segura <raurodse@gmail.com>  Thu, 08 Oct 2026 11:47:25 +0200
 
 lliurex-chboot (1.0) jammy; urgency=medium
 
